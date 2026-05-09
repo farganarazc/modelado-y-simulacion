@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
+    <meta name="theme-color" content="#1e3a8a" />
+    <title>Simulador RK4 · Lotka-Volterra</title>
+
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css"
+      integrity="sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Simulador Runge-Kutta 4</h1>
+      <p class="subtitle">Modelo Lotka-Volterra · Depredador-Presa</p>
+    </header>
+
+    <main>
+      <!-- 1. Qué simulamos -->
+      <section id="intro">
+        <h2>1. ¿Qué simulamos?</h2>
+        <p>
+          El modelo <strong>Lotka-Volterra</strong> describe la dinámica de
+          dos especies que interactúan: una <strong>presa</strong> (por
+          ejemplo, liebres) y un <strong>depredador</strong> (por ejemplo,
+          linces). Es uno de los sistemas no lineales más estudiados en
+          biología matemática.
+        </p>
+        <p>
+          Fue propuesto independientemente por
+          <em>Alfred Lotka</em> (1925) y <em>Vito Volterra</em> (1926). Los
+          datos históricos de la <em>Hudson's Bay Company</em> sobre cazas
+          de liebres y linces canadienses entre 1845 y 1935 muestran
+          oscilaciones cíclicas que este modelo predice con asombrosa
+          fidelidad.
+        </p>
+      </section>
+
+      <!-- 2. Las ecuaciones -->
+      <section id="ecuaciones">
+        <h2>2. Las ecuaciones del sistema</h2>
+        <p>
+          El modelo consiste en dos ecuaciones diferenciales ordinarias
+          (EDOs) <strong>acopladas y no lineales</strong>:
+        </p>
+        <div class="formula">
+          $$\frac{dx}{dt} = \alpha\,x - \beta\,x\,y$$
+          $$\frac{dy}{dt} = \delta\,x\,y - \gamma\,y$$
+        </div>
+        <p>Significado de cada variable y parámetro:</p>
+        <ul class="params-desc">
+          <li><strong>x</strong>: población de presa.</li>
+          <li><strong>y</strong>: población de depredador.</li>
+          <li>
+            <strong>α</strong>: tasa de crecimiento natural de la presa
+            (cuántas crías por individuo y por unidad de tiempo si no hay
+            depredadores).
+          </li>
+          <li>
+            <strong>β</strong>: eficiencia con que el depredador captura a la
+            presa (encuentros que terminan en muerte).
+          </li>
+          <li>
+            <strong>δ</strong>: cuánta presa necesita el depredador para
+            reproducirse (conversión presa → nuevos depredadores).
+          </li>
+          <li>
+            <strong>γ</strong>: tasa de mortalidad natural del depredador
+            cuando no hay presa.
+          </li>
+        </ul>
+        <p>
+          El sistema <strong>no tiene solución analítica cerrada</strong>:
+          por eso lo resolvemos con métodos numéricos.
+        </p>
+      </section>
+
+      <!-- 3. El método RK4 -->
+      <section id="metodo">
+        <h2>3. El método de Runge-Kutta de orden 4</h2>
+        <p>
+          RK4 calcula cada paso evaluando la pendiente del sistema en cuatro
+          puntos cuidadosamente elegidos y promediándolos con pesos:
+        </p>
+        <div class="formula">
+          $$k_1 = f(t_n,\ y_n)$$
+          $$k_2 = f\!\left(t_n + \tfrac{h}{2},\ y_n + \tfrac{h}{2}k_1\right)$$
+          $$k_3 = f\!\left(t_n + \tfrac{h}{2},\ y_n + \tfrac{h}{2}k_2\right)$$
+          $$k_4 = f(t_n + h,\ y_n + h\,k_3)$$
+          $$y_{n+1} = y_n + \frac{h}{6}\,(k_1 + 2k_2 + 2k_3 + k_4)$$
+        </div>
+        <p>
+          El error local por paso es de orden <em>O(h⁵)</em>; el error global
+          acumulado es <em>O(h⁴)</em>. Para comparar, el método de Euler
+          tiene error global <em>O(h)</em>.
+        </p>
+        <p>
+          En este simulador, RK4 se aplica al <strong>vector de estado</strong>
+          $\mathbf{Y} = (x, y)$ y a la función vectorial
+          $\mathbf{f}(t, \mathbf{Y}) = (\alpha x - \beta x y,\ \delta x y - \gamma y)$.
+        </p>
+      </section>
+
+      <!-- 4. La invariante -->
+      <section id="invariante">
+        <h2>4. La cantidad invariante del sistema</h2>
+        <p>
+          El sistema continuo Lotka-Volterra <strong>conserva</strong> una
+          cantidad a lo largo del tiempo, análoga a la energía mecánica de un
+          oscilador sin rozamiento:
+        </p>
+        <div class="formula">
+          $$V(x,y) = \delta\,x - \gamma\ln(x) + \beta\,y - \alpha\ln(y)$$
+        </div>
+        <p>
+          Esta es nuestra <strong>prueba estricta</strong> de calidad
+          numérica: si el integrador es fiel, V se mantiene
+          <em>constante</em> en cada paso. Cualquier deriva que veamos en V
+          es <em>error numérico puro</em> introducido por el método.
+        </p>
+      </section>
+
+      <!-- 5. Presets -->
+      <section id="presets">
+        <h2>5. Experimentos pre-cargados</h2>
+        <p>
+          Tocá un botón: carga los parámetros del experimento y simula
+          automáticamente.
+        </p>
+        <div class="preset-grid">
+          <button data-preset="liebres-linces">Liebres y linces</button>
+          <button data-preset="equilibrio">Equilibrio estable</button>
+          <button data-preset="amplio">Oscilación amplia</button>
+          <button data-preset="comparacion">RK4 vs Euler</button>
+        </div>
+        <div class="preset-info">
+          <p><strong>Cargado:</strong> <span id="preset-actual">—</span></p>
+          <p id="preset-descripcion" class="muted">—</p>
+        </div>
+      </section>
+
+      <!-- 6. Sliders -->
+      <section id="parametros">
+        <h2>6. Ajustar parámetros</h2>
+        <p>
+          Tocá un slider para experimentar y luego presioná
+          <em>Simular</em>. Los presets de arriba son un buen punto de
+          partida.
+        </p>
+        <div id="sliders"></div>
+        <button id="btn-simular" class="primary">Simular</button>
+      </section>
+
+      <!-- 7. Gráfico 1: tiempo -->
+      <section id="grafico-tiempo">
+        <h2>7. Poblaciones a lo largo del tiempo</h2>
+        <p>
+          Las dos curvas oscilan <strong>desfasadas</strong>: cuando hay
+          mucha presa, el depredador se reproduce y crece; cuando hay mucho
+          depredador, la presa colapsa; al faltarle alimento, el depredador
+          también colapsa, y la presa se recupera. El ciclo se repite
+          indefinidamente.
+        </p>
+        <div class="chart-wrap">
+          <canvas id="chart-tiempo"></canvas>
+        </div>
+      </section>
+
+      <!-- 8. Gráfico 2: espacio de fases -->
+      <section id="grafico-fase">
+        <h2>8. Espacio de fases (depredador vs presa)</h2>
+        <p>
+          Eje horizontal: presa (x). Eje vertical: depredador (y). El punto
+          violeta es el <strong>equilibrio</strong> (γ/δ, α/β).
+        </p>
+        <p>
+          La órbita debería ser una <strong>curva cerrada</strong> alrededor
+          del equilibrio. La línea continua es <strong>RK4</strong>; la
+          punteada es <strong>Euler</strong>. Si Euler se abre en espiral,
+          es un artefacto numérico: el método inventa "energía" que el
+          sistema real no tiene.
+        </p>
+        <div class="chart-wrap">
+          <canvas id="chart-fase"></canvas>
+        </div>
+      </section>
+
+      <!-- 9. Gráfico 3: invariante -->
+      <section id="grafico-invariante">
+        <h2>9. Conservación del invariante V</h2>
+        <p>
+          V debería ser una <strong>recta horizontal</strong>. Cada
+          desviación es error numérico acumulado del integrador. Comparamos
+          ambos métodos sobre los mismos pasos y parámetros.
+        </p>
+        <div class="chart-wrap">
+          <canvas id="chart-invariante"></canvas>
+        </div>
+      </section>
+
+      <!-- 10. Métricas -->
+      <section id="metricas">
+        <h2>10. Métricas de esta corrida</h2>
+        <div id="metricas-panel"></div>
+      </section>
+
+      <!-- 11. Conclusión dinámica -->
+      <section id="conclusion-corrida">
+        <h2>11. Lectura del experimento</h2>
+        <div id="conclusion-dinamica"></div>
+      </section>
+
+      <!-- 12. Conclusión general -->
+      <section id="conclusion-general">
+        <h2>12. Conclusiones del trabajo</h2>
+        <ol>
+          <li>
+            <strong>Sistema no lineal acoplado:</strong> Lotka-Volterra es
+            un par de EDOs que se influyen mutuamente. No existe solución
+            analítica simple, así que un método numérico es indispensable.
+          </li>
+          <li>
+            <strong>RK4 preserva la estructura del problema:</strong> el
+            sistema tiene una cantidad invariante V que debería mantenerse
+            exactamente constante. RK4 lo logra con deriva del orden de
+            <em>10⁻⁶ %</em> por paso, prácticamente perfecto.
+          </li>
+          <li>
+            <strong>Euler distorsiona el sistema:</strong> al usar solo la
+            pendiente al inicio del paso, sobrestima sistemáticamente la
+            evolución en problemas oscilatorios. Las órbitas se abren en
+            espiral, dando la falsa impresión de que las poblaciones
+            crecen sin freno.
+          </li>
+          <li>
+            <strong>Implicación práctica:</strong> en cualquier modelo
+            biológico, químico o físico con la misma estructura
+            (epidemias, reacciones, circuitos), Euler conduciría a
+            conclusiones <em>cualitativamente equivocadas</em>. RK4 es el
+            estándar mínimo razonable.
+          </li>
+          <li>
+            <strong>RK4 no es solo "más exacto":</strong> es
+            <em>cualitativamente correcto</em> donde Euler falla. Esa es
+            la razón profunda por la que se enseña en Modelado y
+            Simulación.
+          </li>
+        </ol>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Trabajo de Modelado y Simulación · HTML + JavaScript puro · Sin
+        backend
+      </p>
+    </footer>
+
+    <!-- Dependencias externas -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+      onload="renderMathInElement(document.body, { delimiters: [{left:'$$', right:'$$', display:true},{left:'$', right:'$', display:false}], throwOnError: false });"
+    ></script>
+
+    <!-- Código del simulador -->
+    <script src="rk4.js"></script>
+    <script src="simulation.js"></script>
+    <script src="ui.js"></script>
+  </body>
+</html>
